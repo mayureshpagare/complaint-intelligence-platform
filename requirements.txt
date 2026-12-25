@@ -1,0 +1,13 @@
+# Spark 3.5 supports Java 8/11/17 (this PC has 17).
+# Keep 3.5.x: MongoDB connector 10.x is for Spark 3.x, 11.x needs Spark 4.
+pyspark==3.5.10
+pymongo==4.20.3
+
+# Config and downloads
+pyyaml==6.0.5
+python-dotenv==1.2.4
+requests==2.34.2
+
+# Dev
+pytest==9.2.0
+ruff==0.17.8
