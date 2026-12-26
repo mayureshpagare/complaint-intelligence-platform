@@ -149,8 +149,6 @@ The work is split evenly: 13 Data Engineering tasks (**DE**), 13 Data Science ta
 ```
 .
 ├── README.md
-├── PROMPT.md                     # Mentor instructions for an AI pair-programmer
-├── CLAUDE.md                     # Reply format rules for Claude Code
 ├── requirements.txt
 ├── docker-compose.yml
 ├── .env.example
@@ -190,7 +188,6 @@ The work is split evenly: 13 Data Engineering tasks (**DE**), 13 Data Science ta
 │   ├── ml_comparison.md
 │   ├── relief_model.md
 │   ├── retrieval.md
-│   ├── interview_notes.md
 │   └── screenshots/
 └── data/                         # Git-ignored: landing/, bronze/, silver/, models/
 ```
