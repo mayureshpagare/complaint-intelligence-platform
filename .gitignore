@@ -9,3 +9,5 @@ spark-warehouse/
 metastore_db/
 .ipynb_checkpoints/
 .vscode/
+CLAUDE.md
+PROMPT.md
