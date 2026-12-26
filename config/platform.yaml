@@ -1,0 +1,21 @@
+paths:
+   data_root: data
+   landing: landing
+   bronze: bronze
+   silver: silver
+   models: models
+
+run:
+  sample_size: 200000
+  seed: 42
+
+mongo:
+  uri_env: MONGO_URI
+  database: complaints
+  collection: raw_complaints
+
+spark:
+  app_name: complaint-intelligence
+  master: "local[*]"
+  driver_memory: 4g
+  mongo_connector: "org.mongodb.spark:mongo-spark-connector_2.12:10.7.0"
