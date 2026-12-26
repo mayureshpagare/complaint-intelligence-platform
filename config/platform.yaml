@@ -1,9 +1,9 @@
 paths:
-   data_root: data
-   landing: landing
-   bronze: bronze
-   silver: silver
-   models: models
+  data_root: data
+  landing: landing
+  bronze: bronze
+  silver: silver
+  models: models
 
 run:
   sample_size: 200000

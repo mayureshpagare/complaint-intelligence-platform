@@ -1,8 +1,8 @@
 import os
 from typing import Any
+from pathlib import Path
 
 import yaml
-from pathlib import Path
 from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -16,7 +16,7 @@ def load_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
         raise ValueError(f"{path} is empty or is not a YAML mapping")
     return config
 
-def require_env(name:str) -> str:
+def require_env(name: str) -> str:
     value = os.getenv(name)
     if not value:
         raise RuntimeError(f"{name} is not set. Copy .env.example to .env and fill it in.")
