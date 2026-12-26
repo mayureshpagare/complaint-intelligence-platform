@@ -87,7 +87,7 @@ flowchart LR
 
 ## Roadmap
 
-Each stage ends with a working demo and a set of interview questions. The "done when" checks are the minimum bar.
+Each stage ends with a working demo. The "done when" checks are the minimum bar.
 
 The work is split evenly: 13 Data Engineering tasks (**DE**), 13 Data Science tasks (**DS**), 4 shared tasks (**Both**) and 1 optional task.
 
@@ -139,7 +139,7 @@ The work is split evenly: 13 Data Engineering tasks (**DE**), 13 Data Science ta
 | 5.2 | Both | Superset: Complaint Trends + Model & Themes dashboards | Dashboards exported as JSON into `superset/` |
 | 5.3 | DE | Airflow DAG with a data-quality gate | A forced bad-data run fails at the gate, not downstream |
 | 5.4 | Both | GitHub Actions: ruff, mypy, pytest, `dbt build` on sample data | CI is green on a pull request |
-| 5.5 | Both | Write-up: README results, screenshots, `docs/data_engineering.md`, `docs/data_science.md`, interview notes | Every number traces to a metrics file or log |
+| 5.5 | Both | Write-up: README results, screenshots, `docs/data_engineering.md`, `docs/data_science.md` | Every number traces to a metrics file or log |
 | 5.6 | Optional (DE) | *Optional:* Apache Beam simulated stream with fixed windows | Windowed counts per product land in Postgres |
 
 ---
