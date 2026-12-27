@@ -1,0 +1,59 @@
+name: complaint-intelligence
+
+x-mongo-node: &mongo-node
+  image: mongo:7.0.50
+  restart: unless-stopped
+  mem_limit: 1g
+  stop_grace_period: 30s
+
+services:
+  mongo1:
+    <<: *mongo-node
+    hostname: mongo1
+    command: ["mongod", "--replSet", "rs0", "--port", "27017", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.5"]
+    ports: ["127.0.0.1:27017:27017"]
+    volumes: ["mongo1_data:/data/db"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--port", "27017", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      
+  mongo2:
+    <<: *mongo-node
+    hostname: mongo2
+    command: ["mongod", "--replSet", "rs0", "--port", "27018", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.5"]
+    ports: ["127.0.0.1:27018:27018"]
+    volumes: ["mongo2_data:/data/db"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--port", "27018", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  mongo3:
+    <<: *mongo-node
+    hostname: mongo3
+    command: ["mongod", "--replSet", "rs0", "--port", "27019", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.5"]
+    ports: ["127.0.0.1:27019:27019"]
+    volumes: ["mongo3_data:/data/db"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--port", "27019", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  mongo-init:
+    image: mongo:7.0.50
+    restart: "no"
+    depends_on:
+      mongo1: { condition: service_healthy}
+      mongo2: { condition: service_healthy}
+      mongo3: { condition: service_healthy}
+    volumes: ["./infra/mongo/init-replica-set.js:/init-replica-set.js:ro"]
+    command: ["mongosh", "--quiet", "mongodb://mongo1:27017/?directConnection=true", "--file", "/init-replica-set.js"]
+
+volumes:
+  mongo1_data:
+  mongo2_data:
+  mongo3_data:
