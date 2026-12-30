@@ -19,3 +19,12 @@ spark:
   master: "local[*]"
   driver_memory: 4g
   mongo_connector: "org.mongodb.spark:mongo-spark-connector_2.12:10.7.0"
+
+source:
+  name: cfpb_complaints
+  base_url: "https://files.consumerfinance.gov/f/documents"
+  timeout_seconds: 60
+  files:
+    - CCDB_Export_4_November_2022_through_August_2023.zip
+    - CCDB_Export_9_January_2025_through_February_2025.zip
+    - CCDB_Export_16_March_2026.zip
