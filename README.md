@@ -21,7 +21,7 @@ The halves depend on each other: the models train on the pipeline's tested Silve
 
 ## Why this project
 
-- **Real-world data:** millions of real consumer complaints with free-text narratives and real quality problems (missing narratives, `XXXX` PII masking, heavy class imbalance, product categories renamed over the years).
+- **Real-world data:** 2.4 million real consumer complaints, about 675,000 of them with free-text narratives, and real quality problems (missing narratives, `XXXX` PII masking, heavy class imbalance, product categories renamed over the years).
 - **Engineering + science together:** the same data powers a warehouse, statistical analysis, two prediction problems, a search engine and dashboards.
 - **Production habits:** idempotent pipelines, data-quality gates, HA database, CI, honest held-out metrics.
 - **GCP-ready design:** every local tool is chosen to mirror a GCP service (table below).
@@ -32,7 +32,7 @@ The halves depend on each other: the models train on the pipeline's tested Silve
 
 ```mermaid
 flowchart LR
-    A[CFPB complaints<br/>CSV / JSON] --> B[Ingestion<br/>Python]
+    A[CFPB narratives archive<br/>zipped CSV] --> B[Ingestion<br/>Python]
     B --> C[(MongoDB<br/>3-node replica set<br/>raw documents)]
     C --> D[Spark<br/>Bronze → Silver<br/>Parquet lake]
     D --> E[dbt<br/>PostgreSQL warehouse<br/>star schema + SCD2]
@@ -55,7 +55,7 @@ flowchart LR
 
 | Layer | Purpose | Key rules |
 |---|---|---|
-| **Landing** | Raw file exactly as downloaded | Checksummed, dated folder |
+| **Landing** | Raw files exactly as downloaded | SHA-256 manifest per file; folder dated by CFPB's publish date |
 | **MongoDB (raw)** | Operational document store, HA | Upsert on `complaint_id`; adds `_ingested_at`, `_source_file`; no business logic |
 | **Bronze** | Replayable raw copy in the lake | Parquet, partitioned by `year/month`, overwrite per partition |
 | **Silver** | Clean, typed, deduped complaints | Logged cleaning rules, PII-mask handling, `days_to_company` (received → sent to company), `has_monetary_relief` |
@@ -96,7 +96,7 @@ The work is split evenly: 13 Data Engineering tasks (**DE**), 13 Data Science ta
 |---|---|---|---|
 | 1.1 | DE | Repo skeleton, `config/platform.yaml`, `.env.example`, venv, pinned `requirements.txt` | `python -c "import pyspark, pymongo"` works; config loads in one helper function |
 | 1.2 | DE | Docker Compose: 3-node MongoDB replica set | `rs.status()` shows 1 PRIMARY + 2 SECONDARY |
-| 1.3 | DE | Download script for the CFPB file (resumable, checksummed) | Re-running skips the download if the checksum matches |
+| 1.3 | DE | Download script for the CFPB archive files (resumable, checksummed) | Re-running skips the download if the checksum matches |
 | 1.4 | DE | Ingest into MongoDB with a deliberate document model and upserts | Running ingest twice leaves the document count unchanged |
 | 1.5 | DE | Indexes + 3 aggregation pipelines (monthly volume by product, monetary relief rate by company, median days to reach the company by state) | `explain()` shows `IXSCAN`, not `COLLSCAN`, for the indexed query |
 | 1.6 | DE | Failover demo: continuous writes, kill the primary, measure the election | Log shows a new primary and zero lost acknowledged writes (`w: "majority"`) |
@@ -117,7 +117,7 @@ The work is split evenly: 13 Data Engineering tasks (**DE**), 13 Data Science ta
 | 3.1 | DS | EDA notebook on Silver: volumes, missingness, class balance, narrative length, relief rates | `docs/eda.md` has 5 findings, each with a chart and a "so what" |
 | 3.2 | DS | 2–3 hypothesis tests (for example, does the relief rate differ by submission channel?) | Effect sizes and confidence intervals reported, not only p-values |
 | 3.3 | DS | ML basics + problem framing: predict `product` from the narrative; baseline (majority class) | Baseline macro F1 recorded in `metrics/baseline.json` |
-| 3.4 | DS | Fixed stratified train/val/test split saved to disk, plus a test set from a later period | Same split reloads identically; class proportions match; the later period overlaps no training dates |
+| 3.4 | DS | Fixed stratified train/val/test split saved to disk, plus a later-period test set (March 2026) | Same split reloads identically; class proportions match; the later period overlaps no training dates |
 | 3.5 | DS | SparkML pipeline: tokenize → stop words → TF-IDF → LogisticRegression, plus one comparison model, tuned with `CrossValidator` | Best params, test macro F1 and confusion matrix saved; beats the baseline; validation vs test gap explained |
 | 3.6 | DS | PyTorch classifier (your own `Dataset`, `DataLoader`, training loop, early stopping, class weights) on sentence embeddings | Loss curves saved; test metrics in `metrics/pytorch.json`; runs tracked in MLflow |
 | 3.7 | DS | Comparison write-up + error analysis (including the later-period test set) + predictions written to the warehouse | `docs/ml_comparison.md` table filled from the JSON files; `fct_predictions` exists |
@@ -198,7 +198,7 @@ The work is split evenly: 13 Data Engineering tasks (**DE**), 13 Data Science ta
 
 ### Prerequisites
 
-- Python 3.10+
+- Python 3.11 or 3.12
 - Java (required by Spark — check the version your Spark release supports)
 - Docker Desktop (WSL 2 backend on Windows)
 - ~20 GB free disk space for the full dataset (much less with the default sample)
@@ -275,7 +275,22 @@ Each run also reconciles row counts Mongo → Bronze → Silver → warehouse an
 
 ## Data source
 
-[CFPB Consumer Complaint Database](https://www.consumerfinance.gov/data-research/consumer-complaints/). Public, free, updated daily. Check the download page for the current file format and size before writing the download script.
+CFPB's official [Consumer Complaint Database Narratives Archive](https://www.consumerfinance.gov/foia-requests/foia-electronic-reading-room/cfpb-consumer-complaint-database-narratives-archive/). It is public and free, and covers complaints received from December 2011 to August 2026 in 21 zipped CSV files.
+
+**Why the archive and not the live database:** CFPB [removed complaint narratives](https://cfpb.github.io/api/ccdb/release-notes.html) from the live database in 2026, and the text models and search need them.
+
+This project uses three of the files, listed in `config/platform.yaml`:
+
+| Period | Zip size | Complaints | With narrative | Used for |
+|---|---|---|---|---|
+| Nov 2022 – Aug 2023 | 116 MB | 987,495 | 388,495 | Main data |
+| Jan – Feb 2025 | 75 MB | 811,019 | 265,405 | Main data |
+| Mar 2026 | 22 MB | 614,945 | 21,640 | Later-period test set |
+
+**Known limits**
+- Narratives appear only where the consumer agreed to publish them, so they don't represent all complaints.
+- The share with a narrative falls from 39% in the first file to 4% in March 2026, and the product mix changes too. Results on the later period need to be read with that in mind.
+- Complaint counts are not adjusted for company size, so they can't rank companies by themselves.
 
 ## Author
 
