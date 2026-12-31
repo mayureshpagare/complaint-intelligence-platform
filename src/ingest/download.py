@@ -20,7 +20,7 @@ CHUNK_BYTES = 1024*1024
 class RemoteFile:
     url: str
     etag: str
-    size: str
+    size: int
     published: date
 
 def get_remote_file(url: str, timeout:int) -> RemoteFile:
@@ -51,7 +51,7 @@ def download_to_partial(remote: RemoteFile, partial: Path, timeout: int) -> None
         partial.unlink(missing_ok=True)
         etag_path.write_text(remote.etag, encoding="utf-8")
     offset = partial.stat().st_size if partial.exists() else 0
-    if offset == remote.size:
+    if offset >= remote.size:
         return
 
     headers = {"Accept-Encoding":"identity"}
@@ -61,7 +61,7 @@ def download_to_partial(remote: RemoteFile, partial: Path, timeout: int) -> None
     with requests.get(remote.url, headers=headers, stream=True, timeout=timeout) as response:
         response.raise_for_status()
         if response.headers.get("ETag") != remote.etag:
-            raise RuntimeError(f"The file changed on the server. Run again")
+            raise RuntimeError("The file changed on the server. Run again")
         resuming = response.status_code == requests.codes.partial_content
         done = offset if resuming else 0
         logger.info(
